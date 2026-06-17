@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>АКМКС — GR &amp; Permitting Platform</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#020c18;--bg2:#061424;--bg3:rgba(14,50,89,.6);
+  --border:rgba(0,212,255,.15);--border2:rgba(255,255,255,.06);
+  --cyan:#00d4ff;--teal:#14b8a6;--text:#e2e8f0;--muted:#94a3b8;
+  --green:#10b981;--amber:#f59e0b;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;
+  --sw:230px
+}
+html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 60% 50% at 15% 50%,rgba(0,212,255,.05) 0%,transparent 100%),
+             radial-gradient(ellipse 50% 40% at 85% 20%,rgba(20,184,166,.04) 0%,transparent 100%)}
+.bubble{position:fixed;border-radius:50%;border:1px solid rgba(0,212,255,.12);
+  background:radial-gradient(circle at 30% 30%,rgba(0,212,255,.1),transparent);
+  animation:rise linear infinite;pointer-events:none;z-index:0}
+@keyframes rise{0%{transform:translateY(110vh);opacity:0}10%{opacity:.6}90%{opacity:.1}100%{transform:translateY(-80px);opacity:0}}
+.layout{display:flex;height:100vh;position:relative;z-index:1}
+
+/* SIDEBAR */
+.sb{width:var(--sw);flex-shrink:0;background:linear-gradient(180deg,#04111f,#020d1a);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sb-head{padding:16px;background:linear-gradient(120deg,rgba(0,212,255,.18),rgba(20,184,166,.12),rgba(0,212,255,.08));background-size:300% 100%;animation:wave 5s ease infinite;border-bottom:1px solid var(--border)}
+@keyframes wave{0%,100%{background-position:0%}50%{background-position:100%}}
+.sb-logo{font-size:17px;font-weight:800;color:var(--cyan);letter-spacing:1px}
+.sb-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3}
+.sb-proj{font-size:11px;color:var(--teal);margin-top:6px;font-weight:600}
+.sb-nav{flex:1;overflow-y:auto;padding:6px 0}
+.sb-nav::-webkit-scrollbar{width:3px}
+.sb-sec{padding:10px 14px 3px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.ni{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .2s;border-left:3px solid transparent;user-select:none}
+.ni:hover{color:var(--text);background:rgba(0,212,255,.04)}
+.ni.active{color:var(--cyan);background:rgba(0,212,255,.08);border-left-color:var(--cyan)}
+.ni-ic{font-size:15px;width:18px;text-align:center}
+.ni-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;min-width:18px;text-align:center}
+.sb-foot{padding:10px 14px;border-top:1px solid var(--border);font-size:10px;color:var(--muted)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;flex-shrink:0;background:rgba(4,17,31,.92);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:10px;backdrop-filter:blur(10px)}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.topbar-date{font-size:12px;color:var(--muted)}
+.tb-btn{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:rgba(0,212,255,.05);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;position:relative;transition:all .2s}
+.tb-btn:hover{background:rgba(0,212,255,.1);border-color:var(--cyan)}
+.nb{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--red);font-size:9px;display:flex;align-items:center;justify-content:center;color:#fff}
+.content{flex:1;overflow-y:auto;padding:18px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.screen{display:none}
+.screen.active{display:block}
+
+/* CARDS */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px);padding:16px}
+.card-t{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+
+/* METRICS */
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.mc{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;backdrop-filter:blur(8px)}
+.mc-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.mc-val{font-size:30px;font-weight:800;line-height:1}
+.mc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.mc.c1 .mc-val{color:var(--cyan)}
+.mc.c2 .mc-val{color:var(--green)}
+.mc.c3 .mc-val{color:var(--amber)}
+.mc.c4 .mc-val{color:var(--red)}
+
+/* RING */
+.ring-w{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ring-lbl{position:absolute;text-align:center}
+.ring-pct{font-size:20px;font-weight:800;line-height:1}
+.ring-txt{font-size:9px;color:var(--muted)}
+
+/* READINESS */
+.rr{display:grid;grid-template-columns:auto 1fr;gap:16px;margin-bottom:18px}
+.rr-main{background:var(--bg3);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px);padding:20px;display:flex;align-items:center;gap:20px}
+.rr-right{flex:1}
+.rr-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.rr-sub{font-size:12px;color:var(--muted);margin-bottom:12px}
+.rr-bar-t{height:8px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden}
+.rr-bar-f{height:100%;border-radius:4px;transition:width .5s}
+.rr-status{margin-top:8px;font-size:13px;font-weight:600}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini-c{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px;backdrop-filter:blur(8px)}
+.mini-ct{flex:1}
+.mini-cn{font-size:11px;color:var(--muted);line-height:1.3}
+.mini-cp{font-size:15px;font-weight:700}
+
+/* PHASE BARS */
+.ph-list{display:flex;flex-direction:column;gap:6px}
+.ph-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.ph-row:last-child{border-bottom:none}
+.ph-n{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.ph-nm{flex:1;font-size:12px;color:var(--muted)}
+.ph-pct{font-size:12px;font-weight:600;width:34px;text-align:right;flex-shrink:0}
+.ph-b{width:110px;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;flex-shrink:0}
+.ph-bf{height:100%;border-radius:3px}
+
+/* WARNINGS */
+.warn-list{display:flex;flex-direction:column;gap:8px}
+.warn-i{display:flex;align-items:flex-start;gap:8px;padding:10px;background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:8px}
+.warn-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.warn-t{font-size:12px;line-height:1.4}
+.warn-t strong{color:var(--text);display:block;margin-bottom:2px}
+.warn-t span{color:var(--muted)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge.obtained{background:rgba(16,185,129,.14);color:#34d399;border:1px solid rgba(16,185,129,.3)}
+.badge.in_review{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.3)}
+.badge.submitted{background:rgba(59,130,246,.14);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.badge.not_started{background:rgba(100,116,139,.14);color:#94a3b8;border:1px solid rgba(100,116,139,.3)}
+.badge.overdue{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.rdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.rdot.high{background:var(--red)}
+.rdot.medium{background:var(--amber)}
+.rdot.low{background:var(--green)}
+
+/* PHASES VIEW */
+.ph-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.ph-blk{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;backdrop-filter:blur(8px)}
+.ph-blk-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ph-blk-i{flex:1}
+.ph-blk-t{font-size:13px;font-weight:600}
+.ph-blk-d{font-size:11px;color:var(--muted);margin-top:1px}
+.ph-cnts{display:flex;gap:10px;margin-bottom:10px}
+.ph-cnt{display:flex;align-items:center;gap:4px;font-size:12px}
+.pm-list{display:flex;flex-direction:column;gap:5px}
+.pm{display:flex;align-items:center;gap:7px;padding:6px 9px;background:rgba(255,255,255,.025);border-radius:6px;cursor:pointer;transition:background .15s;font-size:12px}
+.pm:hover{background:rgba(0,212,255,.06)}
+.pm-nm{flex:1;line-height:1.3}
+.add-btn{margin-top:8px;padding:6px;font-size:11px;background:rgba(0,212,255,.06);border:1px dashed rgba(0,212,255,.25);border-radius:6px;color:var(--cyan);cursor:pointer;width:100%;text-align:center;transition:all .2s}
+.add-btn:hover{background:rgba(0,212,255,.1)}
+
+/* GANTT */
+.gantt-w{overflow-x:auto;padding-bottom:8px}
+.gantt-hdr{display:flex;padding-left:190px;margin-bottom:2px}
+.gantt-yr{display:flex;align-items:center}
+.gantt-yrl{font-size:11px;font-weight:700;color:var(--cyan);padding:2px 6px;border-bottom:2px solid var(--cyan);white-space:nowrap}
+.gantt-q{font-size:9px;color:var(--muted);text-align:center;padding:2px 0}
+.g-row{display:flex;align-items:center;margin-bottom:5px}
+.g-lbl{width:190px;flex-shrink:0;font-size:11px;color:var(--muted);padding-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-track{position:relative;height:22px;background:rgba(255,255,255,.03);border-radius:4px;flex:1}
+.g-bar{position:absolute;height:100%;border-radius:4px;top:0;opacity:.85}
+.g-prog{position:absolute;height:100%;border-radius:4px;top:0;opacity:.5}
+.g-today{position:absolute;top:-4px;bottom:-4px;width:2px;background:rgba(239,68,68,.8);z-index:2;pointer-events:none}
+.g-today::before{content:'▼';position:absolute;top:-8px;left:-5px;font-size:9px;color:var(--red)}
+.g-pct{font-size:10px;color:var(--muted);margin-left:6px;width:32px;flex-shrink:0}
+
+/* KANBAN */
+.kb-board{display:flex;gap:10px;height:calc(100vh - 120px);overflow-x:auto}
+.kb-col{flex:1;min-width:200px;display:flex;flex-direction:column}
+.kb-ch{padding:9px 11px;border-radius:9px 9px 0 0;font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;border:1px solid}
+.kb-col-cnt{margin-left:auto;background:rgba(255,255,255,.12);padding:1px 7px;border-radius:10px;font-size:11px}
+.kb-drop{flex:1;display:flex;flex-direction:column;gap:7px;padding:8px;border:1px solid;border-top:none;border-radius:0 0 9px 9px;overflow-y:auto;min-height:100px;transition:background .15s}
+.kb-drop.dov{background:rgba(0,212,255,.05)}
+.kc{background:rgba(14,50,89,.8);border:1px solid var(--border);border-radius:8px;padding:10px;cursor:grab;transition:all .2s;font-size:12px}
+.kc:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.kc.dragging{opacity:.4;cursor:grabbing}
+.kc-t{font-size:12px;font-weight:500;line-height:1.3;margin-bottom:7px}
+.kc-meta{display:flex;flex-wrap:wrap;gap:5px}
+.ktag{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;font-size:10px;background:rgba(255,255,255,.06)}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:9px 11px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--cyan)}
+td{padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+tr:hover td{background:rgba(0,212,255,.025)}
+tr:last-child td{border-bottom:none}
+.td-link{color:var(--cyan);cursor:pointer}
+.td-link:hover{text-decoration:underline}
+
+/* FILTERS */
+.fb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fi{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:8px;padding:6px 11px;color:var(--text);font-size:12px;outline:none;transition:border-color .2s}
+.fi:focus{border-color:var(--cyan)}
+.fi::placeholder{color:var(--muted)}
+.fi.search{flex:1;min-width:180px}
+select.fi{cursor:pointer}
+
+/* BUTTONS */
+.btn{padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;border:none;font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.btn-p{background:linear-gradient(135deg,var(--cyan),var(--teal));color:#000}
+.btn-p:hover{opacity:.9;transform:translateY(-1px)}
+.btn-o{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-o:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-g{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--cyan)}
+.btn-g:hover{background:rgba(0,212,255,.14)}
+
+/* GOVS */
+.govs-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gov-c{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;backdrop-filter:blur(8px)}
+.gov-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.gov-ab{font-size:15px;font-weight:800;color:var(--cyan)}
+.gov-cc{font-size:10px;padding:2px 7px;border-radius:10px}
+.gov-cc.AZ{background:rgba(0,212,255,.15);color:var(--cyan)}
+.gov-cc.KZ{background:rgba(20,184,166,.15);color:var(--teal)}
+.gov-nm{font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.4}
+.gov-web{font-size:11px;color:var(--blue)}
+.gov-cnt{margin-top:6px;font-size:11px;color:var(--muted)}
+.gov-cnt strong{color:var(--text)}
+
+/* CALENDAR */
+.cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.cal-t{font-size:15px;font-weight:700;flex:1}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dow{text-align:center;font-size:10px;color:var(--muted);padding:5px;font-weight:600;text-transform:uppercase}
+.cal-cell{min-height:68px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:6px;padding:5px}
+.cal-cell.today{border-color:var(--cyan);background:rgba(0,212,255,.05)}
+.cal-cell.om{opacity:.25}
+.cal-dt{font-size:11px;font-weight:600;margin-bottom:3px}
+.cal-ev{font-size:9px;padding:2px 4px;border-radius:3px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.cal-ev.high{background:rgba(239,68,68,.2);color:#f87171}
+.cal-ev.medium{background:rgba(245,158,11,.2);color:#fbbf24}
+.cal-ev.low{background:rgba(16,185,129,.2);color:#34d399}
+
+/* MODAL */
+.moverlay{position:fixed;inset:0;z-index:1000;background:rgba(2,12,24,.88);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.moverlay.open{opacity:1;pointer-events:all}
+.modal{background:#0b1f38;border:1px solid var(--border);border-radius:14px;width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;padding:22px;transform:translateY(16px);transition:transform .2s}
+.moverlay.open .modal{transform:translateY(0)}
+.modal::-webkit-scrollbar{width:4px}
+.modal::-webkit-scrollbar-thumb{background:var(--border)}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mh-t{font-size:15px;font-weight:700}
+.mc-btn{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px}
+.mc-btn:hover{color:var(--red);border-color:var(--red)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fgrp{display:flex;flex-direction:column;gap:5px}
+.fgrp.full{grid-column:span 2}
+.flbl{font-size:11px;color:var(--muted)}
+.fctl{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:7px;padding:7px 11px;color:var(--text);font-size:12px;outline:none;transition:border-color .2s;width:100%}
+.fctl:focus{border-color:var(--cyan)}
+.fa{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* DETAIL */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.df{display:flex;flex-direction:column;gap:3px}
+.df.full{grid-column:span 2}
+.dk{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.dv{font-size:13px}
+
+/* NOTIF PANEL */
+.np{position:fixed;right:0;top:52px;bottom:0;width:300px;z-index:500;background:#04111f;border-left:1px solid var(--border);transform:translateX(100%);transition:transform .3s;overflow-y:auto;padding:14px}
+.np.open{transform:translateX(0)}
+.np-t{font-size:14px;font-weight:700;margin-bottom:14px}
+.np-i{padding:10px;background:rgba(255,255,255,.03);border-radius:7px;margin-bottom:7px;font-size:12px;border-left:3px solid}
+.np-i.r{border-color:var(--red)}
+.np-i.a{border-color:var(--amber)}
+.np-i strong{display:block;margin-bottom:3px}
+.np-i span{color:var(--muted)}
+
+/* CHIPS */
+.chip{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.chip.AZ{background:rgba(0,212,255,.12);color:var(--cyan)}
+.chip.KZ{background:rgba(20,184,166,.12);color:var(--teal)}
+.chip.INT{background:rgba(139,92,246,.12);color:var(--purple)}
+
+/* TOGGLE */
+.tgl{display:flex;gap:3px}
+.tgl-b{padding:5px 11px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .2s}
+.tgl-b.active{background:rgba(0,212,255,.09);border-color:var(--cyan);color:var(--cyan)}
+
+/* SECTION HDR */
+.sh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.sh-l h2{font-size:17px;font-weight:700}
+.sh-l p{font-size:12px;color:var(--muted);margin-top:1px}
+.sh-r{display:flex;gap:7px;flex-shrink:0}
+
+/* GRID 2COL */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+
+/* UPCOMING */
+.upc-i{display:flex;align-items:center;gap:10px;padding:9px 11px;background:rgba(255,255,255,.025);border-radius:7px;font-size:12px;margin-bottom:6px}
+.upc-d{font-weight:600;color:var(--cyan);width:80px;flex-shrink:0}
+.upc-n{flex:1}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+
+/* UTILS */
+.flex{display:flex}.aic{align-items:center}.gap1{gap:6px}.gap2{gap:10px}.gap3{gap:14px}
+.mb1{margin-bottom:8px}.mb2{margin-bottom:14px}.mb3{margin-bottom:18px}
+.f1{flex:1}.fw6{font-weight:600}.fs11{font-size:11px}.fs12{font-size:12px}.fs13{font-size:13px}
+.tc{color:var(--cyan)}.tg{color:var(--green)}.ta{color:var(--amber)}.tr{color:var(--red)}.tm{color:var(--muted)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:rgba(0,212,255,.2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- BUBBLES -->
+<div class="bubble" style="width:40px;height:40px;left:5%;animation-duration:18s;animation-delay:0s"></div>
+<div class="bubble" style="width:25px;height:25px;left:20%;animation-duration:22s;animation-delay:4s"></div>
+<div class="bubble" style="width:60px;height:60px;left:50%;animation-duration:28s;animation-delay:2s"></div>
+<div class="bubble" style="width:15px;height:15px;left:75%;animation-duration:16s;animation-delay:6s"></div>
+<div class="bubble" style="width:35px;height:35px;left:88%;animation-duration:24s;animation-delay:1s"></div>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-head">
+    <div class="sb-logo">🌊 АКМКС</div>
+    <div class="sb-sub">GR &amp; Permitting Platform</div>
+    <div class="sb-proj">Подводная ВОЛС Каспийское море</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sec">Обзор</div>
+    <div class="ni active" onclick="nav('dashboard')"><span class="ni-ic">📊</span> Дашборд</div>
+    <div class="ni" onclick="nav('phases')"><span class="ni-ic">📋</span> Этапы проекта</div>
+    <div class="ni" onclick="nav('gantt')"><span class="ni-ic">📅</span> Диаграмма Ганта</div>
+    <div class="sb-sec">Разрешения</div>
+    <div class="ni" onclick="nav('kanban')"><span class="ni-ic">🗂</span> Канбан-доска</div>
+    <div class="ni" onclick="nav('registry')"><span class="ni-ic">📑</span> Реестр разрешений</div>
+    <div class="sb-sec">Справочники</div>
+    <div class="ni" onclick="nav('govs')"><span class="ni-ic">🏛</span> Госорганы</div>
+    <div class="ni" onclick="nav('regs')"><span class="ni-ic">📜</span> Нормативная база</div>
+    <div class="ni" onclick="nav('calendar')"><span class="ni-ic">🗓</span> Календарь</div>
+  </nav>
+  <div class="sb-foot">v1.0 · 17.06.2026 · offline</div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topTitle">Дашборд</div>
+    <div class="topbar-date">17 июня 2026</div>
+    <button class="tb-btn" onclick="toggleNotif()" title="Уведомления">
+      🔔<span class="nb" id="notifBadge">3</span>
+    </button>
+    <button class="tb-btn" onclick="exportCSV()" title="Экспорт CSV">📥</button>
+    <button class="tb-btn" onclick="window.print()" title="Печать">🖨</button>
+  </div>
+
+  <div class="content">
+    <!-- DASHBOARD -->
+    <div class="screen active" id="scr-dashboard">
+      <div class="mg" id="metrics"></div>
+      <div class="rr" id="readiness"></div>
+      <div class="g2 mb3">
+        <div class="card"><div class="card-t">Прогресс по этапам</div><div class="ph-list" id="phBars"></div></div>
+        <div class="card"><div class="card-t">⚠️ Предупреждения</div><div class="warn-list" id="warnings"></div></div>
+      </div>
+    </div>
+
+    <!-- PHASES VIEW -->
+    <div class="screen" id="scr-phases">
+      <div class="sh"><div class="sh-l"><h2>Этапы проекта</h2><p>10 этапов · 2024–2037</p></div></div>
+      <div class="ph-grid" id="phaseBlocks"></div>
+    </div>
+
+    <!-- GANTT -->
+    <div class="screen" id="scr-gantt">
+      <div class="sh"><div class="sh-l"><h2>Диаграмма Ганта</h2><p>Временная шкала 2024–2027</p></div></div>
+      <div class="card"><div class="gantt-w" id="ganttWrap"></div></div>
+    </div>
+
+    <!-- KANBAN -->
+    <div class="screen" id="scr-kanban">
+      <div class="sh mb2"><div class="sh-l"><h2>Канбан-доска</h2><p>Управление статусами разрешений</p></div></div>
+      <div class="kb-board" id="kbBoard"></div>
+    </div>
+
+    <!-- REGISTRY -->
+    <div class="screen" id="scr-registry">
+      <div class="sh">
+        <div class="sh-l"><h2>Реестр разрешений</h2><p id="regCount"></p></div>
+        <div class="sh-r">
+          <label class="flex aic gap1 fs12 tm" style="cursor:pointer">
+            <input type="checkbox" id="showOptional" onchange="renderRegistry()"> Дополнительные
+          </label>
+          <button class="btn btn-p" onclick="openAddModal()">+ Добавить</button>
+        </div>
+      </div>
+      <div class="fb">
+        <input class="fi search" id="regSearch" placeholder="🔍 Поиск по наименованию..." oninput="renderRegistry()">
+        <select class="fi" id="regStatus" onchange="renderRegistry()">
+          <option value="">Все статусы</option>
+          <option value="obtained">Получено</option>
+          <option value="in_review">На рассмотрении</option>
+          <option value="submitted">Подано</option>
+          <option value="not_started">Не подано</option>
+          <option value="overdue">Просрочено</option>
+        </select>
+        <select class="fi" id="regCountry" onchange="renderRegistry()">
+          <option value="">Все страны</option>
+          <option value="AZ">Азербайджан</option>
+          <option value="KZ">Казахстан</option>
+        </select>
+        <select class="fi" id="regPhase" onchange="renderRegistry()">
+          <option value="">Все этапы</option>
+        </select>
+        <select class="fi" id="regRisk" onchange="renderRegistry()">
+          <option value="">Все риски</option>
+          <option value="high">Высокий</option>
+          <option value="medium">Средний</option>
+          <option value="low">Низкий</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="tw"><table id="regTable"><thead id="regHead"></thead><tbody id="regBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- GOVS -->
+    <div class="screen" id="scr-govs">
+      <div class="sh">
+        <div class="sh-l"><h2>Государственные органы</h2><p>12 органов · АЗ и КЗ</p></div>
+        <div class="sh-r">
+          <div class="tgl" id="govFilter">
+            <button class="tgl-b active" onclick="filterGovs('')">Все</button>
+            <button class="tgl-b" onclick="filterGovs('AZ')">Азербайджан</button>
+            <button class="tgl-b" onclick="filterGovs('KZ')">Казахстан</button>
+          </div>
+        </div>
+      </div>
+      <div class="govs-g" id="govsGrid"></div>
+    </div>
+
+    <!-- REGS -->
+    <div class="screen" id="scr-regs">
+      <div class="sh">
+        <div class="sh-l"><h2>Нормативная база</h2><p>13 документов · АЗ, КЗ, Международные</p></div>
+        <div class="sh-r">
+          <div class="tgl" id="regFilter">
+            <button class="tgl-b active" onclick="filterRegs('')">Все</button>
+            <button class="tgl-b" onclick="filterRegs('AZ')">Азербайджан</button>
+            <button class="tgl-b" onclick="filterRegs('KZ')">Казахстан</button>
+            <button class="tgl-b" onclick="filterRegs('INT')">Международные</button>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="tw"><table id="regsTable"></table></div></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="screen" id="scr-calendar">
+      <div class="g2">
+        <div>
+          <div class="cal-nav">
+            <button class="btn btn-o" onclick="calNav(-1)">◀</button>
+            <div class="cal-t" id="calTitle"></div>
+            <button class="btn btn-o" onclick="calNav(1)">▶</button>
+          </div>
+          <div class="cal-g" id="calGrid"></div>
+        </div>
+        <div class="card">
+          <div class="card-t">Ближайшие 30 дней</div>
+          <div id="upcoming"></div>
+          <div style="margin-top:16px">
+            <div class="card-t">Легенда</div>
+            <div class="flex gap2" style="flex-wrap:wrap">
+              <span class="cal-ev high" style="font-size:11px;padding:3px 8px">🔴 Высокий риск</span>
+              <span class="cal-ev medium" style="font-size:11px;padding:3px 8px">🟡 Средний риск</span>
+              <span class="cal-ev low" style="font-size:11px;padding:3px 8px">🟢 Низкий риск</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF PANEL -->
+<div class="np" id="notifPanel">
+  <div class="np-t">🔔 Уведомления</div>
+  <div id="notifList"></div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="moverlay" id="detailModal">
+  <div class="modal">
+    <div class="mh"><div class="mh-t">Карточка разрешения</div><button class="mc-btn" onclick="closeModal('detailModal')">✕</button></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="moverlay" id="addModal">
+  <div class="modal">
+    <div class="mh"><div class="mh-t" id="addModalTitle">+ Добавить разрешение</div><button class="mc-btn" onclick="closeModal('addModal')">✕</button></div>
+    <div class="fg">
+      <div class="fgrp full"><label class="flbl">Наименование *</label><input class="fctl" id="f_name" placeholder="Наименование разрешения"></div>
+      <div class="fgrp"><label class="flbl">Этап</label>
+        <select class="fctl" id="f_ph">
+          <option value="1">1 — Согласование маршрута</option>
+          <option value="2">2 — Морские исследования</option>
+          <option value="3">3 — Проектирование</option>
+          <option value="4">4 — Экспертиза проекта</option>
+          <option value="5">5 — Разрешения на СМР</option>
+          <option value="6">6 — Логистика и таможня</option>
+          <option value="7">7 — Прокладка кабеля</option>
+          <option value="8">8 — Пусконаладочные работы</option>
+          <option value="9">9 — Приёмка и ввод</option>
+          <option value="10">10 — Эксплуатация</option>
+        </select>
+      </div>
+      <div class="fgrp"><label class="flbl">Страна</label>
+        <select class="fctl" id="f_c"><option value="AZ">Азербайджан (AZ)</option><option value="KZ">Казахстан (KZ)</option></select>
+      </div>
+      <div class="fgrp"><label class="flbl">Госорган</label><input class="fctl" id="f_gov" placeholder="Аббревиатура органа"></div>
+      <div class="fgrp"><label class="flbl">Ответственный</label><input class="fctl" id="f_resp" placeholder="ФИО исполнителя"></div>
+      <div class="fgrp"><label class="flbl">Способ подачи</label><input class="fctl" id="f_method" placeholder="Электронный / письменный"></div>
+      <div class="fgrp"><label class="flbl">Портал / адрес</label><input class="fctl" id="f_portal" placeholder="URL или адрес"></div>
+      <div class="fgrp"><label class="flbl">Нормативное основание</label><input class="fctl" id="f_reg" placeholder="Закон / статья"></div>
+      <div class="fgrp"><label class="flbl">Срок рассмотрения (дни)</label><input class="fctl" id="f_days" type="number" placeholder="30"></div>
+      <div class="fgrp"><label class="flbl">Плановая дата получения</label><input class="fctl" id="f_plan" type="date"></div>
+      <div class="fgrp"><label class="flbl">Статус</label>
+        <select class="fctl" id="f_st">
+          <option value="not_started">Не подано</option>
+          <option value="submitted">Подано</option>
+          <option value="in_review">На рассмотрении</option>
+          <option value="obtained">Получено</option>
+        </select>
+      </div>
+      <div class="fgrp"><label class="flbl">Уровень риска</label>
+        <select class="fctl" id="f_risk"><option value="low">Низкий</option><option value="medium" selected>Средний</option><option value="high">Высокий</option></select>
+      </div>
+      <div class="fgrp full"><label class="flbl">Комментарии</label><textarea class="fctl" id="f_note" rows="2" placeholder="Дополнительные сведения"></textarea></div>
+    </div>
+    <div class="fa">
+      <button class="btn btn-o" onclick="closeModal('addModal')">Отмена</button>
+      <button class="btn btn-p" onclick="savePermit()">💾 Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+var TODAY = new Date('2026-06-17');
+
+var phases = [
+  {id:1,name:'Согласование маршрута прокладки',start:'2024-01',end:'2024-06',group:'Подготовка',color:'#14b8a6'},
+  {id:2,name:'Морские исследования',start:'2024-03',end:'2024-09',group:'Подготовка',color:'#14b8a6'},
+  {id:3,name:'Проектирование',start:'2024-07',end:'2025-03',group:'Подготовка',color:'#14b8a6'},
+  {id:4,name:'Экспертиза проекта',start:'2025-01',end:'2025-06',group:'Согласование',color:'#00d4ff'},
+  {id:5,name:'Разрешения на СМР',start:'2025-04',end:'2025-09',group:'Согласование',color:'#00d4ff'},
+  {id:6,name:'Логистика и таможня',start:'2025-06',end:'2026-03',group:'Строительство',color:'#f59e0b'},
+  {id:7,name:'Прокладка кабеля',start:'2025-10',end:'2026-06',group:'Строительство',color:'#f59e0b'},
+  {id:8,name:'Пусконаладочные работы',start:'2026-05',end:'2026-09',group:'Ввод в эксплуатацию',color:'#8b5cf6'},
+  {id:9,name:'Приёмка и ввод в эксплуатацию',start:'2026-08',end:'2026-12',group:'Ввод в эксплуатацию',color:'#8b5cf6'},
+  {id:10,name:'Эксплуатация объекта',start:'2027-01',end:'2037-01',group:'Эксплуатация',color:'#10b981'}
+];
+
+var govs = [
+  {id:1,c:'AZ',sh:'ГАМТ АР',name:'Государственное агентство морского транспорта АР',web:'denizci.gov.az',email:'info@denizci.gov.az'},
+  {id:2,c:'AZ',sh:'МЦРТ АР',name:'Министерство цифрового развития и транспорта АР',web:'mincom.gov.az',email:'info@mincom.gov.az'},
+  {id:3,c:'AZ',sh:'ГАООС АР',name:'Государственное агентство охраны окружающей среды АР',web:'eco.gov.az',email:'info@eco.gov.az'},
+  {id:4,c:'AZ',sh:'SOCAR',name:'Государственная нефтяная компания SOCAR',web:'socar.az',email:'info@socar.az'},
+  {id:5,c:'AZ',sh:'МО АР',name:'Министерство обороны АР',web:'mod.gov.az',email:'info@mod.gov.az'},
+  {id:6,c:'AZ',sh:'ГПС АР',name:'Пограничная служба ГПС АР',web:'gps.gov.az',email:'info@gps.gov.az'},
+  {id:7,c:'KZ',sh:'МТ РК',name:'Министерство транспорта РК',web:'mtk.gov.kz',email:'info@mtk.gov.kz'},
+  {id:8,c:'KZ',sh:'КТ МТ РК',name:'Комитет транспорта МТ РК',web:'transport.gov.kz',email:'info@transport.gov.kz'},
+  {id:9,c:'KZ',sh:'МЦРИАП РК',name:'Министерство цифрового развития РК',web:'mdigital.gov.kz',email:'info@mdigital.gov.kz'},
+  {id:10,c:'KZ',sh:'МЭПР РК',name:'Министерство экологии и природных ресурсов РК',web:'ecology.gov.kz',email:'info@ecology.gov.kz'},
+  {id:11,c:'KZ',sh:'КМГ',name:'АО НК КазМунайГаз',web:'kmg.kz',email:'info@kmg.kz'},
+  {id:12,c:'KZ',sh:'МО РК',name:'Министерство обороны РК',web:'mod.gov.kz',email:'info@mod.gov.kz'}
+];
+
+var basePermits = [
+  {id:1,ph:1,name:'Согласование маршрута прокладки ВОЛС с ГАМТ АР',gov:1,resp:'Иванов А.А.',method:'Письменный запрос',portal:'denizci.gov.az',reg:'КТМ АР ст.45',days:30,sub:'2024-01-15',plan:'2024-02-15',fact:'2024-02-10',st:'obtained',risk:'medium',c:'AZ',note:'Получено своевременно',optional:false},
+  {id:2,ph:1,name:'Согласование маршрута с SOCAR (нефтяные блоки)',gov:4,resp:'Петров В.С.',method:'Официальное письмо',portal:'socar.az',reg:'',days:45,sub:'2024-01-20',plan:'2024-03-05',fact:'2024-03-01',st:'obtained',risk:'high',c:'AZ',note:'',optional:false},
+  {id:3,ph:1,name:'Согласование маршрута с МО АР',gov:5,resp:'Сидоров С.П.',method:'Официальное письмо',portal:'mod.gov.az',reg:'Закон об охране госграницы ст.12',days:60,sub:'2024-02-01',plan:'2024-04-01',fact:null,st:'in_review',risk:'high',c:'AZ',note:'Ожидается выезд комиссии МО',optional:false},
+  {id:4,ph:1,name:'Согласование маршрута с КТ МТ РК',gov:8,resp:'Назаров Б.Т.',method:'Письменный запрос',portal:'transport.gov.kz',reg:'КТМ РК ст.38',days:30,sub:'2024-01-25',plan:'2024-02-25',fact:'2024-02-20',st:'obtained',risk:'medium',c:'KZ',note:'',optional:false},
+  {id:5,ph:1,name:'Согласование маршрута с КМГ (РК)',gov:11,resp:'Ахметов Д.К.',method:'Официальное письмо',portal:'kmg.kz',reg:'',days:45,sub:'2024-01-30',plan:'2024-03-15',fact:'2024-03-10',st:'obtained',risk:'medium',c:'KZ',note:'',optional:false},
+  {id:6,ph:1,name:'Согласование маршрута с МО РК',gov:12,resp:'Сейткали М.А.',method:'Официальное письмо',portal:'mod.gov.kz',reg:'Закон о госгранице РК ст.9',days:60,sub:'2024-02-05',plan:'2024-04-05',fact:null,st:'in_review',risk:'high',c:'KZ',note:'Требуется выезд комиссии',optional:false},
+  {id:7,ph:2,name:'Разрешение на проведение морских изысканий (АР)',gov:1,resp:'Иванов А.А.',method:'Заявление',portal:'denizci.gov.az',reg:'КТМ АР ст.67',days:20,sub:'2024-03-01',plan:'2024-03-21',fact:'2024-03-20',st:'obtained',risk:'low',c:'AZ',note:'',optional:false},
+  {id:8,ph:2,name:'Разрешение на проведение морских изысканий (РК)',gov:8,resp:'Назаров Б.Т.',method:'Заявление',portal:'transport.gov.kz',reg:'КТМ РК ст.52',days:20,sub:'2024-03-05',plan:'2024-03-25',fact:'2024-03-24',st:'obtained',risk:'low',c:'KZ',note:'',optional:false},
+  {id:9,ph:3,name:'Согласование ТЗ на проектирование (МЦРТ АР)',gov:2,resp:'Петров В.С.',method:'Электронный портал',portal:'mincom.gov.az',reg:'Закон о связи АР ст.8',days:30,sub:'2024-07-10',plan:'2024-08-10',fact:null,st:'in_review',risk:'medium',c:'AZ',note:'Рассматривается 2-й месяц',optional:false},
+  {id:10,ph:3,name:'Согласование ТЗ на проектирование (МЦРИАП РК)',gov:9,resp:'Ахметов Д.К.',method:'Электронный портал',portal:'mdigital.gov.kz',reg:'Закон о связи РК ст.7',days:30,sub:'2024-07-15',plan:'2024-08-15',fact:null,st:'submitted',risk:'medium',c:'KZ',note:'',optional:false},
+  {id:11,ph:4,name:'Государственная экологическая экспертиза (ГАООС АР)',gov:3,resp:'Сидоров С.П.',method:'Официальное заявление',portal:'eco.gov.az',reg:'Закон об охране окр. среды АР',days:90,sub:null,plan:'2025-03-01',fact:null,st:'not_started',risk:'high',c:'AZ',note:'Требуется подготовка ОВОС',optional:false},
+  {id:12,ph:4,name:'Государственная экологическая экспертиза (МЭПР РК)',gov:10,resp:'Сейткали М.А.',method:'Официальное заявление',portal:'ecology.gov.kz',reg:'Экологический кодекс РК ст.36',days:90,sub:null,plan:'2025-03-01',fact:null,st:'not_started',risk:'high',c:'KZ',note:'Требуется подготовка ОВОС',optional:false},
+  {id:13,ph:4,name:'Государственная экспертиза проектной документации (АР)',gov:2,resp:'Петров В.С.',method:'Электронный портал',portal:'mincom.gov.az',reg:'Закон о градостроительстве АР ст.22',days:60,sub:null,plan:'2025-04-01',fact:null,st:'not_started',risk:'medium',c:'AZ',note:'',optional:false},
+  {id:14,ph:5,name:'Разрешение на строительство береговой инфраструктуры (АР)',gov:2,resp:'Петров В.С.',method:'Электронный портал',portal:'mincom.gov.az',reg:'Закон о градостроительстве АР ст.30',days:30,sub:null,plan:'2025-06-01',fact:null,st:'not_started',risk:'medium',c:'AZ',note:'',optional:false},
+  {id:15,ph:5,name:'Разрешение на строительство береговой инфраструктуры (РК)',gov:7,resp:'Назаров Б.Т.',method:'Электронный портал',portal:'mtk.gov.kz',reg:'Закон об архитектурной деятельности РК',days:30,sub:null,plan:'2025-06-01',fact:null,st:'not_started',risk:'medium',c:'KZ',note:'',optional:false},
+  {id:16,ph:5,name:'Разрешение на производство водолазных работ',gov:1,resp:'Иванов А.А.',method:'Заявление',portal:'denizci.gov.az',reg:'КТМ АР ст.89',days:15,sub:null,plan:'2025-07-01',fact:null,st:'not_started',risk:'low',c:'AZ',note:'',optional:false},
+  {id:17,ph:6,name:'Таможенное оформление кабеля (импорт в АР)',gov:2,resp:'Петров В.С.',method:'Таможенная декларация',portal:'mincom.gov.az',reg:'Таможенный кодекс АР',days:10,sub:null,plan:'2025-09-01',fact:null,st:'not_started',risk:'medium',c:'AZ',note:'',optional:false},
+  {id:18,ph:6,name:'Таможенное оформление кабеля (импорт в РК)',gov:7,resp:'Ахметов Д.К.',method:'Таможенная декларация',portal:'mtk.gov.kz',reg:'Таможенный кодекс РК',days:10,sub:null,plan:'2025-09-01',fact:null,st:'not_started',risk:'medium',c:'KZ',note:'',optional:false},
+  {id:19,ph:9,name:'Разрешение на ввод ВОЛС в эксплуатацию (АР)',gov:2,resp:'Петров В.С.',method:'Электронный портал',portal:'mincom.gov.az',reg:'Закон о связи АР ст.23',days:30,sub:null,plan:'2026-10-01',fact:null,st:'not_started',risk:'medium',c:'AZ',note:'',optional:false},
+  {id:20,ph:9,name:'Разрешение на ввод ВОЛС в эксплуатацию (РК)',gov:9,resp:'Назаров Б.Т.',method:'Электронный портал',portal:'mdigital.gov.kz',reg:'Закон о связи РК ст.19',days:30,sub:null,plan:'2026-10-01',fact:null,st:'not_started',risk:'medium',c:'KZ',note:'',optional:false}
+];
+
+var regsData = [
+  {id:1,c:'AZ',title:'Закон АР «О связи»',num:'721-IIQ',date:'15.06.2005',type:'Закон'},
+  {id:2,c:'AZ',title:'Закон АР «Об охране окружающей среды»',num:'386-IQ',date:'08.06.1999',type:'Закон'},
+  {id:3,c:'AZ',title:'Кодекс торгового мореплавания АР',num:'175-IIIQ',date:'27.12.2013',type:'Кодекс'},
+  {id:4,c:'AZ',title:'Закон АР «Об охране государственной границы»',num:'434-IIIQ',date:'10.06.2003',type:'Закон'},
+  {id:5,c:'AZ',title:'Закон АР «О градостроительстве и архитектуре»',num:'486-IQ',date:'11.06.1998',type:'Закон'},
+  {id:6,c:'KZ',title:'Закон РК «О связи»',num:'567-II',date:'05.07.2004',type:'Закон'},
+  {id:7,c:'KZ',title:'Экологический кодекс РК',num:'400-VI',date:'02.01.2021',type:'Кодекс'},
+  {id:8,c:'KZ',title:'Кодекс торгового мореплавания РК',num:'361-II',date:'17.07.2004',type:'Кодекс'},
+  {id:9,c:'KZ',title:'Закон РК «О государственной границе»',num:'1748',date:'13.01.1993',type:'Закон'},
+  {id:10,c:'KZ',title:'Закон РК об архитектурной деятельности',num:'242-I',date:'16.07.2001',type:'Закон'},
+  {id:11,c:'INT',title:'Конвенция ООН по морскому праву (ЮНКЛОС)',num:'UNCLOS 1982',date:'16.11.1994',type:'Конвенция'},
+  {id:12,c:'INT',title:'Тегеранская конвенция о правовом статусе Каспийского моря',num:'2018',date:'12.08.2018',type:'Конвенция'},
+  {id:13,c:'INT',title:'Соглашение АР и РК по кабельным системам',num:'МИД-2023',date:'01.09.2023',type:'Соглашение'}
+];
+
+var optionalPermits = [];
+var nextId = 100;
+
+// ============================================================
+// STATE
+// ============================================================
+var currentView = 'dashboard';
+var calDate = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+var sortCol = null, sortDir = 1;
+var govFilter = '', regFilter = '';
+var editingId = null;
+
+// ============================================================
+// HELPERS
+// ============================================================
+function allPermits() { return basePermits.concat(optionalPermits); }
+function govById(id) { return govs.find(function(g){return g.id===id;})||{sh:'—',name:'—'}; }
+function phById(id) { return phases.find(function(p){return p.id===id;})||{name:'—'}; }
+
+var ST_LABELS = {obtained:'Получено',in_review:'На рассмотрении',submitted:'Подано',not_started:'Не подано',overdue:'Просрочено'};
+var RISK_LABELS = {high:'Высокий',medium:'Средний',low:'Низкий'};
+var C_LABELS = {AZ:'Азербайджан',KZ:'Казахстан'};
+
+function badge(st) {
+  return '<span class="badge '+st+'">'+ST_LABELS[st]+'</span>';
+}
+function rdot(r) { return '<span class="rdot '+r+'"></span>'; }
+function chip(c) { return '<span class="chip '+c+'">'+c+'</span>'; }
+
+function phPct(phId) {
+  var pp = allPermits().filter(function(p){return p.ph===phId;});
+  if(!pp.length) return 0;
+  return Math.round(pp.filter(function(p){return p.st==='obtained';}).length / pp.length * 100);
+}
+
+function ring(pct, size, color, label) {
+  var r = size/2 - 8, cx = size/2, cy = size/2;
+  var circ = 2*Math.PI*r;
+  var fill = (pct/100)*circ;
+  var ringColor = pct>=70?'#10b981':pct>=30?'#f59e0b':pct>0?'#00d4ff':'#334155';
+  if(color) ringColor = color;
+  return '<div class="ring-w" style="width:'+size+'px;height:'+size+'px">'
+    +'<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="7"/>'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+ringColor+'" stroke-width="7"'
+    +' stroke-dasharray="'+fill+' '+circ+'" stroke-dashoffset="'+circ/4+'" stroke-linecap="round"'
+    +' style="filter:drop-shadow(0 0 4px '+ringColor+'60)"/>'
+    +'</svg>'
+    +'<div class="ring-lbl"><div class="ring-pct" style="color:'+ringColor+'">'+pct+'%</div>'
+    +(label?'<div class="ring-txt">'+label+'</div>':'')
+    +'</div></div>';
+}
+
+function fmtDate(d) {
+  if(!d) return '—';
+  var p = d.split('-');
+  return p[2]+'.'+p[1]+'.'+p[0];
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+var titles = {
+  dashboard:'Дашборд',phases:'Этапы проекта',gantt:'Диаграмма Ганта',
+  kanban:'Канбан-доска',registry:'Реестр разрешений',govs:'Государственные органы',
+  regs:'Нормативная база',calendar:'Календарь контрольных сроков'
+};
+
+function nav(view) {
+  document.querySelectorAll('.ni').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.screen').forEach(function(el){el.classList.remove('active');});
+  var ni = document.querySelector('[onclick="nav(\''+view+'\')"]');
+  if(ni) ni.classList.add('active');
+  var scr = document.getElementById('scr-'+view);
+  if(scr) scr.classList.add('active');
+  document.getElementById('topTitle').textContent = titles[view]||view;
+  currentView = view;
+  renderView(view);
+}
+
+function renderView(v) {
+  if(v==='dashboard') renderDashboard();
+  else if(v==='phases') renderPhases();
+  else if(v==='gantt') renderGantt();
+  else if(v==='kanban') renderKanban();
+  else if(v==='registry') renderRegistry();
+  else if(v==='govs') renderGovs(govFilter);
+  else if(v==='regs') renderRegsTable(regFilter);
+  else if(v==='calendar') renderCalendar();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  var all = allPermits();
+  var total = all.length;
+  var obtained = all.filter(function(p){return p.st==='obtained';}).length;
+  var inWork = all.filter(function(p){return p.st==='submitted'||p.st==='in_review';}).length;
+  var highRisk = all.filter(function(p){return p.risk==='high';}).length;
+
+  document.getElementById('metrics').innerHTML =
+    '<div class="mc c1"><div class="mc-lbl">Всего разрешений</div><div class="mc-val">'+total+'</div><div class="mc-sub">базовых + дополнительных</div></div>'+
+    '<div class="mc c2"><div class="mc-lbl">Получено</div><div class="mc-val">'+obtained+'</div><div class="mc-sub">'+(Math.round(obtained/total*100)||0)+'% от всех</div></div>'+
+    '<div class="mc c3"><div class="mc-lbl">В работе</div><div class="mc-val">'+inWork+'</div><div class="mc-sub">подано + рассмотрение</div></div>'+
+    '<div class="mc c4"><div class="mc-lbl">Высокий риск</div><div class="mc-val">'+highRisk+'</div><div class="mc-sub">требуют контроля</div></div>';
+
+  // Readiness (phases 1-6 weighted)
+  var rPh = [1,2,3,4,5,6];
+  var totalW = 0, obtW = 0;
+  rPh.forEach(function(pid){
+    var pp = all.filter(function(p){return p.ph===pid;});
+    totalW += pp.length;
+    obtW += pp.filter(function(p){return p.st==='obtained';}).length;
+  });
+  var rPct = totalW>0?Math.round(obtW/totalW*100):0;
+  var rColor = rPct>=70?'var(--green)':rPct>=30?'var(--amber)':'var(--cyan)';
+  var rText = rPct>=70?'✅ Готово к прокладке':rPct>=30?'⏳ В процессе подготовки':'⚠️ Требует ключевых разрешений';
+
+  // Mini milestones
+  function miniPct(pids) {
+    var pp = all.filter(function(p){return pids.indexOf(p.ph)>=0;});
+    if(!pp.length) return 0;
+    return Math.round(pp.filter(function(x){return x.st==='obtained';}).length/pp.length*100);
+  }
+  var m1=miniPct([1]),m2=miniPct([2]),m3=miniPct([3,4]),m4=miniPct([5]);
+
+  document.getElementById('readiness').innerHTML =
+    '<div class="rr-main">'+
+      ring(rPct,120,'','готово')+
+      '<div class="rr-right">'+
+        '<div class="rr-title">Готовность к производству работ</div>'+
+        '<div class="rr-sub">Этапы 1–6 · взвешенный показатель</div>'+
+        '<div class="rr-bar-t"><div class="rr-bar-f" style="width:'+rPct+'%;background:'+rColor+'"></div></div>'+
+        '<div class="rr-status" style="color:'+rColor+'">'+rText+'</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="mini-grid">'+
+      miniCard('Маршрут согласован',m1)+
+      miniCard('Исследования завершены',m2)+
+      miniCard('Проектирование и экспертиза',m3)+
+      miniCard('Разрешения на СМР',m4)+
+    '</div>';
+
+  // Phase bars
+  var phHtml = '';
+  phases.slice(0,10).forEach(function(ph){
+    var pct = phPct(ph.id);
+    var col = ph.color;
+    phHtml += '<div class="ph-row">'+
+      '<div class="ph-n" style="background:'+col+'22;color:'+col+'">'+ph.id+'</div>'+
+      '<div class="ph-nm">'+ph.name+'</div>'+
+      '<div class="ph-b"><div class="ph-bf" style="width:'+pct+'%;background:'+col+'"></div></div>'+
+      '<div class="ph-pct" style="color:'+col+'">'+pct+'%</div>'+
+    '</div>';
+  });
+  document.getElementById('phBars').innerHTML = phHtml;
+
+  // Warnings
+  var warns = [];
+  all.forEach(function(p){
+    if(p.risk==='high' && p.st!=='obtained') {
+      warns.push({color:'var(--red)',dot:'#ef4444',title:p.name,sub:'Высокий риск · '+ST_LABELS[p.st]+' · '+(p.c==='AZ'?'АЗ':'КЗ')});
+    } else if(p.st==='in_review') {
+      warns.push({color:'var(--amber)',dot:'#f59e0b',title:p.name,sub:'На рассмотрении · '+govById(p.gov).sh});
+    }
+  });
+  var wHtml = '';
+  if(!warns.length) wHtml = '<div class="empty">Предупреждений нет</div>';
+  else warns.slice(0,6).forEach(function(w){
+    wHtml += '<div class="warn-i"><div class="warn-dot" style="background:'+w.dot+'"></div><div class="warn-t"><strong>'+w.title+'</strong><span>'+w.sub+'</span></div></div>';
+  });
+  document.getElementById('warnings').innerHTML = wHtml;
+
+  renderNotifs();
+}
+
+function miniCard(name, pct) {
+  var col = pct>=70?'var(--green)':pct>=30?'var(--amber)':pct>0?'var(--cyan)':'var(--muted)';
+  return '<div class="mini-c">'+ring(pct,56,col)+'<div class="mini-ct"><div class="mini-cn">'+name+'</div><div class="mini-cp" style="color:'+col+'">'+pct+'%</div></div></div>';
+}
+
+// ============================================================
+// PHASES VIEW
+// ============================================================
+function renderPhases() {
+  var all = allPermits();
+  var html = '';
+  phases.forEach(function(ph){
+    var pp = all.filter(function(p){return p.ph===ph.id;});
+    var obt = pp.filter(function(p){return p.st==='obtained';}).length;
+    var wrk = pp.filter(function(p){return p.st==='submitted'||p.st==='in_review';}).length;
+    var ns = pp.filter(function(p){return p.st==='not_started';}).length;
+    var pct = pp.length?Math.round(obt/pp.length*100):0;
+    var show = pp.slice(0,4);
+    var more = pp.length > 4 ? pp.length-4 : 0;
+    html += '<div class="ph-blk">'+
+      '<div class="ph-blk-h">'+
+        ring(pct,64,ph.color)+
+        '<div class="ph-blk-i">'+
+          '<div class="ph-blk-t">'+ph.id+'. '+ph.name+'</div>'+
+          '<div class="ph-blk-d">'+ph.start.replace('-','/')+' — '+ph.end.replace('-','/')+'</div>'+
+          '<div class="ph-blk-d" style="margin-top:2px;color:'+ph.color+'">'+ph.group+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="ph-cnts">'+
+        '<span class="ph-cnt"><span style="color:var(--green)">✅</span> '+obt+'</span>'+
+        '<span class="ph-cnt"><span style="color:var(--amber)">⏳</span> '+wrk+'</span>'+
+        '<span class="ph-cnt"><span style="color:var(--muted)">📋</span> '+ns+'</span>'+
+      '</div>'+
+      '<div class="pm-list">';
+    show.forEach(function(p){
+      html += '<div class="pm" onclick="showDetail('+p.id+')">'+
+        '<span class="rdot '+p.risk+'"></span>'+
+        '<span class="pm-nm">'+p.name+(p.optional?' <span style="color:var(--purple);font-size:10px">✨доп</span>':'')+'</span>'+
+        badge(p.st)+
+      '</div>';
+    });
+    if(more) html += '<div style="font-size:11px;color:var(--muted);padding:4px 9px">...ещё '+more+' разрешений</div>';
+    html += '</div>'+
+      '<div class="add-btn" onclick="openAddModal('+ph.id+')">+ Добавить разрешение для этого этапа</div>'+
+    '</div>';
+  });
+  document.getElementById('phaseBlocks').innerHTML = html;
+}
+
+// ============================================================
+// GANTT
+// ============================================================
+function renderGantt() {
+  var START = new Date('2024-01-01');
+  var END = new Date('2027-01-01');
+  var totalMs = END - START;
+
+  function pct(d) {
+    var dt = new Date(d+'-01');
+    return Math.max(0,Math.min(100,(dt-START)/totalMs*100));
+  }
+  function pctDate(d) {
+    return Math.max(0,Math.min(100,(d-START)/totalMs*100));
+  }
+
+  var MONTH_W = 28; // px per month
+  var TOTAL_W = 36 * MONTH_W; // 36 months
+
+  // Header
+  var hdr = '<div style="display:flex;padding-left:190px;margin-bottom:4px">';
+  var years = [{y:2024,q:4},{y:2025,q:4},{y:2026,q:4}];
+  years.forEach(function(yr){
+    hdr += '<div style="display:flex;flex-direction:column;width:'+(12*MONTH_W)+'px;flex-shrink:0">';
+    hdr += '<div style="font-size:11px;font-weight:700;color:var(--cyan);padding:2px 4px;border-bottom:2px solid rgba(0,212,255,.3)">'+yr.y+'</div>';
+    hdr += '<div style="display:flex">';
+    ['Q1','Q2','Q3','Q4'].forEach(function(q){
+      hdr += '<div style="width:'+(3*MONTH_W)+'px;text-align:center;font-size:9px;color:var(--muted);padding:2px 0;border-right:1px solid rgba(255,255,255,.05)">'+q+'</div>';
+    });
+    hdr += '</div></div>';
+  });
+  hdr += '</div>';
+
+  var todayPct = pctDate(TODAY);
+
+  var rows = '<div style="position:relative">';
+  // Today line across all rows
+  rows += '<div style="position:absolute;left:'+(190+todayPct/100*TOTAL_W)+'px;top:0;bottom:0;width:2px;background:rgba(239,68,68,.7);z-index:5;pointer-events:none"><div style="position:absolute;top:-10px;left:-5px;font-size:9px;color:var(--red)">▼ сег</div></div>';
+
+  phases.forEach(function(ph){
+    var left = pct(ph.start);
+    var right = pct(ph.end);
+    var width = right - left;
+    var pPct = phPct(ph.id);
+    rows += '<div style="display:flex;align-items:center;margin-bottom:5px;height:28px">'+
+      '<div style="width:190px;flex-shrink:0;font-size:11px;color:var(--muted);padding-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+ph.name+'">'+ph.id+'. '+ph.name+'</div>'+
+      '<div style="position:relative;height:24px;width:'+TOTAL_W+'px;flex-shrink:0;background:rgba(255,255,255,.03);border-radius:4px">'+
+        '<div style="position:absolute;left:'+left+'%;width:'+width+'%;height:100%;background:'+ph.color+'33;border-radius:4px;border:1px solid '+ph.color+'55"></div>'+
+        '<div style="position:absolute;left:'+left+'%;width:'+(width*pPct/100)+'%;height:100%;background:'+ph.color+';border-radius:4px;opacity:.7"></div>'+
+      '</div>'+
+      '<div style="font-size:10px;color:var(--muted);margin-left:6px;width:32px;flex-shrink:0">'+pPct+'%</div>'+
+    '</div>';
+  });
+  rows += '</div>';
+
+  document.getElementById('ganttWrap').innerHTML = hdr + rows;
+}
+
+// ============================================================
+// KANBAN
+// ============================================================
+var draggingId = null;
+
+function renderKanban() {
+  var cols = [
+    {st:'not_started',label:'Не подано',color:'#64748b',bg:'rgba(100,116,139,.1)'},
+    {st:'submitted',label:'Подано',color:'#3b82f6',bg:'rgba(59,130,246,.1)'},
+    {st:'in_review',label:'На рассмотрении',color:'#f59e0b',bg:'rgba(245,158,11,.1)'},
+    {st:'obtained',label:'Получено',color:'#10b981',bg:'rgba(16,185,129,.1)'}
+  ];
+  var all = allPermits();
+  var html = '';
+  cols.forEach(function(col){
+    var cards = all.filter(function(p){return p.st===col.st;});
+    html += '<div class="kb-col">'+
+      '<div class="kb-ch" style="background:'+col.bg+';border-color:'+col.color+'33;color:'+col.color+'">'+
+        col.label+'<span class="kb-col-cnt">'+cards.length+'</span>'+
+      '</div>'+
+      '<div class="kb-drop" id="drop-'+col.st+'" data-st="'+col.st+'"'+
+        ' ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">';
+    cards.forEach(function(p){
+      var gov = govById(p.gov);
+      html += '<div class="kc" id="kc-'+p.id+'" draggable="true"'+
+        ' ondragstart="onDragStart(event,'+p.id+')" ondragend="onDragEnd(event)"'+
+        ' onclick="showDetail('+p.id+')" style="border-left:3px solid '+col.color+'">'+
+        '<div class="kc-t">'+p.name+(p.optional?' <span style="color:var(--purple);font-size:10px">✨</span>':'')+'</div>'+
+        '<div class="kc-meta">'+
+          chip(p.c)+
+          '<span class="ktag">'+rdot(p.risk)+RISK_LABELS[p.risk]+'</span>'+
+          '<span class="ktag">'+gov.sh+'</span>'+
+          '<span class="ktag">Эт.'+p.ph+'</span>'+
+          (p.plan?'<span class="ktag">📅'+fmtDate(p.plan)+'</span>':'')+
+        '</div>'+
+      '</div>';
+    });
+    html += '</div></div>';
+  });
+  document.getElementById('kbBoard').innerHTML = html;
+}
+
+function onDragStart(e, id) {
+  draggingId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(function(){ var el=document.getElementById('kc-'+id); if(el) el.classList.add('dragging'); },0);
+}
+function onDragEnd(e) {
+  document.querySelectorAll('.kc').forEach(function(el){el.classList.remove('dragging');});
+  document.querySelectorAll('.kb-drop').forEach(function(el){el.classList.remove('dov');});
+}
+function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dov'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('dov'); }
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('dov');
+  var newSt = e.currentTarget.getAttribute('data-st');
+  if(draggingId === null) return;
+  var all = allPermits();
+  var p = all.find(function(x){return x.id===draggingId;});
+  if(p) p.st = newSt;
+  draggingId = null;
+  renderKanban();
+  renderNotifs();
+}
+
+// ============================================================
+// REGISTRY
+// ============================================================
+var sortField = null, sortAsc = true;
+
+function renderRegistry() {
+  var showOpt = document.getElementById('showOptional').checked;
+  var search = (document.getElementById('regSearch').value||'').toLowerCase();
+  var filterSt = document.getElementById('regStatus').value;
+  var filterC = document.getElementById('regCountry').value;
+  var filterPh = document.getElementById('regPhase').value;
+  var filterRisk = document.getElementById('regRisk').value;
+
+  // Populate phase filter
+  var phSel = document.getElementById('regPhase');
+  if(phSel.options.length<=1) {
+    phases.forEach(function(ph){ var o=document.createElement('option'); o.value=ph.id; o.text=ph.id+'. '+ph.name.substring(0,30)+'…'; phSel.appendChild(o); });
+  }
+
+  var all = allPermits().filter(function(p){
+    if(!showOpt && p.optional) return false;
+    if(search && p.name.toLowerCase().indexOf(search)<0 && (p.resp||'').toLowerCase().indexOf(search)<0 && govById(p.gov).sh.toLowerCase().indexOf(search)<0) return false;
+    if(filterSt && p.st!==filterSt) return false;
+    if(filterC && p.c!==filterC) return false;
+    if(filterPh && p.ph!=filterPh) return false;
+    if(filterRisk && p.risk!==filterRisk) return false;
+    return true;
+  });
+
+  if(sortField) {
+    all.sort(function(a,b){
+      var av=a[sortField]||'', bv=b[sortField]||'';
+      if(typeof av==='number') return sortAsc?(av-bv):(bv-av);
+      return sortAsc?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
+    });
+  }
+
+  document.getElementById('regCount').textContent = all.length+' разрешений';
+
+  var cols = [
+    {k:'id',l:'#',w:'40px'},{k:'name',l:'Наименование'},{k:'c',l:'Страна',w:'80px'},
+    {k:'gov',l:'Госорган',w:'100px'},{k:'resp',l:'Ответственный',w:'110px'},
+    {k:'sub',l:'Подача',w:'90px'},{k:'plan',l:'Плановая',w:'90px'},{k:'fact',l:'Факт',w:'90px'},
+    {k:'st',l:'Статус',w:'140px'},{k:'risk',l:'Риск',w:'80px'}
+  ];
+
+  var head = '<tr>';
+  cols.forEach(function(c){
+    var dir = sortField===c.k?(sortAsc?' ▲':' ▼'):'';
+    head += '<th style="'+(c.w?'width:'+c.w:'')+';" onclick="sortReg(\''+c.k+'\')">'+c.l+'<span style="opacity:.4">'+dir+'</span></th>';
+  });
+  head += '<th style="width:50px">—</th></tr>';
+  document.getElementById('regHead').innerHTML = head;
+
+  var body = '';
+  if(!all.length) { body='<tr><td colspan="11"><div class="empty">Разрешений не найдено</div></td></tr>'; }
+  else all.forEach(function(p){
+    var gov = govById(p.gov);
+    body += '<tr>'+
+      '<td class="tm">'+p.id+'</td>'+
+      '<td><span class="td-link" onclick="showDetail('+p.id+')">'+p.name+(p.optional?' <span style="color:var(--purple);font-size:10px">✨</span>':'')+'</span></td>'+
+      '<td>'+chip(p.c)+'</td>'+
+      '<td class="tc" style="font-size:11px">'+gov.sh+'</td>'+
+      '<td class="tm fs11">'+( p.resp||'—')+'</td>'+
+      '<td class="tm fs11">'+fmtDate(p.sub)+'</td>'+
+      '<td class="tm fs11">'+fmtDate(p.plan)+'</td>'+
+      '<td class="'+(p.fact?'tg':'tm')+' fs11">'+fmtDate(p.fact)+'</td>'+
+      '<td>'+badge(p.st)+'</td>'+
+      '<td>'+rdot(p.risk)+' <span class="fs11 tm">'+RISK_LABELS[p.risk]+'</span></td>'+
+      '<td><span class="td-link" onclick="showDetail('+p.id+')">👁</span></td>'+
+    '</tr>';
+  });
+  document.getElementById('regBody').innerHTML = body;
+}
+
+function sortReg(field) {
+  if(sortField===field) sortAsc=!sortAsc; else {sortField=field;sortAsc=true;}
+  renderRegistry();
+}
+
+// ============================================================
+// GOVS
+// ============================================================
+function filterGovs(c) {
+  govFilter = c;
+  document.querySelectorAll('#govFilter .tgl-b').forEach(function(b){b.classList.remove('active');});
+  event.target.classList.add('active');
+  renderGovs(c);
+}
+
+function renderGovs(c) {
+  var list = c ? govs.filter(function(g){return g.c===c;}) : govs;
+  var all = allPermits();
+  var html = '';
+  list.forEach(function(g){
+    var cnt = all.filter(function(p){return p.gov===g.id;}).length;
+    html += '<div class="gov-c">'+
+      '<div class="gov-h"><div class="gov-ab">'+g.sh+'</div><div class="gov-cc '+g.c+'">'+g.c+'</div></div>'+
+      '<div class="gov-nm">'+g.name+'</div>'+
+      '<div class="gov-web">🌐 '+g.web+'</div>'+
+      '<div class="gov-cnt">Разрешений: <strong>'+cnt+'</strong></div>'+
+    '</div>';
+  });
+  document.getElementById('govsGrid').innerHTML = html||'<div class="empty">Нет данных</div>';
+}
+
+// ============================================================
+// REGS TABLE
+// ============================================================
+function filterRegs(c) {
+  regFilter = c;
+  document.querySelectorAll('#regFilter .tgl-b').forEach(function(b){b.classList.remove('active');});
+  event.target.classList.add('active');
+  renderRegsTable(c);
+}
+
+var cLabels2 = {AZ:'Азербайджан',KZ:'Казахстан',INT:'Международные'};
+
+function renderRegsTable(c) {
+  var list = c ? regsData.filter(function(r){return r.c===c;}) : regsData;
+  var html = '<thead><tr>'+
+    '<th style="width:40px">#</th><th>Наименование</th>'+
+    '<th style="width:110px">Номер</th><th style="width:100px">Дата</th>'+
+    '<th style="width:100px">Тип</th><th style="width:120px">Юрисдикция</th>'+
+    '</tr></thead><tbody>';
+  list.forEach(function(r){
+    var cn = r.c==='AZ'?'var(--cyan)':r.c==='KZ'?'var(--teal)':'var(--purple)';
+    html += '<tr>'+
+      '<td class="tm">'+r.id+'</td>'+
+      '<td>'+r.title+'</td>'+
+      '<td class="tm fs11">'+r.num+'</td>'+
+      '<td class="tm fs11">'+r.date+'</td>'+
+      '<td><span class="badge not_started" style="font-size:10px">'+r.type+'</span></td>'+
+      '<td>'+chip(r.c)+' <span class="fs11 tm">'+cLabels2[r.c]+'</span></td>'+
+    '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('regsTable').innerHTML = html;
+}
+
+// ============================================================
+// CALENDAR
+// ============================================================
+function calNav(dir) {
+  calDate = new Date(calDate.getFullYear(), calDate.getMonth()+dir, 1);
+  renderCalendar();
+}
+
+function renderCalendar() {
+  var y = calDate.getFullYear(), m = calDate.getMonth();
+  var months = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  document.getElementById('calTitle').textContent = months[m]+' '+y;
+
+  var first = new Date(y,m,1);
+  var last = new Date(y,m+1,0);
+  var startDow = (first.getDay()+6)%7; // Mon=0
+
+  var all = allPermits();
+  // Build map of plan dates
+  var dateMap = {};
+  all.forEach(function(p){
+    if(p.plan) { if(!dateMap[p.plan]) dateMap[p.plan]=[]; dateMap[p.plan].push(p); }
+  });
+
+  var dows = '<div class="cal-g" style="margin-bottom:3px">';
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(function(d){ dows+='<div class="cal-dow">'+d+'</div>'; });
+  dows += '</div>';
+
+  var html = dows + '<div class="cal-g">';
+  // Prev month padding
+  var prevLast = new Date(y,m,0).getDate();
+  for(var i=0;i<startDow;i++) {
+    html += '<div class="cal-cell om"><div class="cal-dt tm">'+(prevLast-startDow+1+i)+'</div></div>';
+  }
+  // Days
+  for(var d=1;d<=last.getDate();d++) {
+    var isToday = y===TODAY.getFullYear()&&m===TODAY.getMonth()&&d===TODAY.getDate();
+    var key = y+'-'+(m<9?'0':'')+(m+1)+'-'+(d<10?'0':'')+d;
+    var evs = dateMap[key]||[];
+    var cellClass = 'cal-cell'+(isToday?' today':'');
+    html += '<div class="'+cellClass+'"><div class="cal-dt '+(isToday?'tc':'')+'">'+d+'</div>';
+    evs.slice(0,2).forEach(function(p){ html += '<div class="cal-ev '+p.risk+'" title="'+p.name+'">'+p.name.substring(0,18)+'</div>'; });
+    if(evs.length>2) html += '<div class="cal-ev medium">+' +(evs.length-2)+' ещё</div>';
+    html += '</div>';
+  }
+  // Next month padding
+  var remaining = (7 - (startDow + last.getDate())%7) % 7;
+  for(var i=1;i<=remaining;i++) html += '<div class="cal-cell om"><div class="cal-dt tm">'+i+'</div></div>';
+  html += '</div>';
+  document.getElementById('calGrid').innerHTML = html;
+
+  // Upcoming 30 days
+  var now = TODAY.getTime();
+  var soon = new Date(now + 30*24*3600*1000);
+  var upcoming = all.filter(function(p){
+    if(!p.plan||p.st==='obtained') return false;
+    var pd = new Date(p.plan);
+    return pd>=TODAY && pd<=soon;
+  }).sort(function(a,b){return new Date(a.plan)-new Date(b.plan);});
+
+  var uHtml = '';
+  if(!upcoming.length) uHtml = '<div class="empty">Дедлайнов в ближайшие 30 дней нет</div>';
+  else upcoming.forEach(function(p){
+    uHtml += '<div class="upc-i"><div class="upc-d">'+fmtDate(p.plan)+'</div>'+rdot(p.risk)+'<div class="upc-n">'+p.name+'</div>'+chip(p.c)+'</div>';
+  });
+  document.getElementById('upcoming').innerHTML = uHtml;
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function renderNotifs() {
+  var all = allPermits();
+  var items = [];
+  all.forEach(function(p){
+    if(p.plan && p.st!=='obtained') {
+      var pd = new Date(p.plan);
+      if(pd < TODAY) items.push({cls:'r',t:'Просрочено',n:p.name,sub:'Плановая дата: '+fmtDate(p.plan)});
+    }
+    if(p.risk==='high' && p.st!=='obtained') items.push({cls:'r',t:'Высокий риск',n:p.name,sub:ST_LABELS[p.st]});
+    if(p.st==='in_review') items.push({cls:'a',t:'На рассмотрении',n:p.name,sub:govById(p.gov).sh});
+  });
+  // Dedupe by name
+  var seen = {}, uniq = [];
+  items.forEach(function(i){ var k=i.t+i.n; if(!seen[k]){seen[k]=1;uniq.push(i);} });
+  document.getElementById('notifBadge').textContent = uniq.length;
+  var html = '';
+  if(!uniq.length) html = '<div class="empty">Уведомлений нет</div>';
+  else uniq.forEach(function(i){
+    html += '<div class="np-i '+i.cls+'"><strong>'+i.t+'</strong>'+i.n+'<br><span>'+i.sub+'</span></div>';
+  });
+  document.getElementById('notifList').innerHTML = html;
+}
+
+function toggleNotif() {
+  document.getElementById('notifPanel').classList.toggle('open');
+}
+
+// ============================================================
+// DETAIL MODAL
+// ============================================================
+function showDetail(id) {
+  var all = allPermits();
+  var p = all.find(function(x){return x.id===id;});
+  if(!p) return;
+  var gov = govById(p.gov);
+  var ph = phById(p.ph);
+  var html = '<div class="dg">'+
+    df('Наименование',p.name,'full')+
+    df('Статус',badge(p.st))+
+    df('Юрисдикция',chip(p.c))+
+    df('Этап',p.ph+'. '+ph.name,'full')+
+    df('Госорган','<span class="tc">'+gov.sh+'</span> — '+gov.name,'full')+
+    df('Ответственный',p.resp||'—')+
+    df('Уровень риска',rdot(p.risk)+' '+RISK_LABELS[p.risk])+
+    df('Способ подачи',p.method||'—')+
+    df('Портал / адрес',p.portal?'<span class="tc">'+p.portal+'</span>':'—')+
+    df('Нормативное основание',p.reg||'—','full')+
+    df('Срок рассмотрения',(p.days||'—')+' дней')+
+    df('Дата подачи',fmtDate(p.sub))+
+    df('Плановая дата',fmtDate(p.plan))+
+    df('Фактическая дата',p.fact?'<span class="tg">'+fmtDate(p.fact)+'</span>':'<span class="tm">—</span>')+
+    (p.note?df('Комментарии',p.note,'full'):'')+
+  '</div>';
+  if(p.optional) {
+    html += '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">'+
+      '<button class="btn btn-o" onclick="editPermit('+p.id+')">✏️ Редактировать</button>'+
+      '<button class="btn" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:var(--red)" onclick="deletePermit('+p.id+')">🗑 Удалить</button>'+
+    '</div>';
+  }
+  document.getElementById('detailBody').innerHTML = html;
+  openModal('detailModal');
+}
+
+function df(key, val, cls) {
+  return '<div class="df'+(cls?' '+cls:'')+'"><div class="dk">'+key+'</div><div class="dv">'+val+'</div></div>';
+}
+
+// ============================================================
+// ADD / EDIT PERMIT
+// ============================================================
+function openAddModal(phId) {
+  editingId = null;
+  document.getElementById('addModalTitle').textContent = '+ Добавить разрешение';
+  ['f_name','f_resp','f_method','f_portal','f_reg','f_note'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('f_days').value='30';
+  document.getElementById('f_plan').value='';
+  document.getElementById('f_st').value='not_started';
+  document.getElementById('f_risk').value='medium';
+  document.getElementById('f_c').value='AZ';
+  if(phId) document.getElementById('f_ph').value=phId;
+  closeModal('detailModal');
+  openModal('addModal');
+}
+
+function editPermit(id) {
+  var p = optionalPermits.find(function(x){return x.id===id;});
+  if(!p) return;
+  editingId = id;
+  document.getElementById('addModalTitle').textContent = '✏️ Редактировать разрешение';
+  document.getElementById('f_name').value=p.name||'';
+  document.getElementById('f_ph').value=p.ph||1;
+  document.getElementById('f_c').value=p.c||'AZ';
+  document.getElementById('f_gov').value=govById(p.gov).sh||'';
+  document.getElementById('f_resp').value=p.resp||'';
+  document.getElementById('f_method').value=p.method||'';
+  document.getElementById('f_portal').value=p.portal||'';
+  document.getElementById('f_reg').value=p.reg||'';
+  document.getElementById('f_days').value=p.days||30;
+  document.getElementById('f_plan').value=p.plan||'';
+  document.getElementById('f_st').value=p.st||'not_started';
+  document.getElementById('f_risk').value=p.risk||'medium';
+  document.getElementById('f_note').value=p.note||'';
+  closeModal('detailModal');
+  openModal('addModal');
+}
+
+function savePermit() {
+  var name = document.getElementById('f_name').value.trim();
+  if(!name) { alert('Введите наименование'); return; }
+  var govSh = document.getElementById('f_gov').value.trim();
+  var govObj = govs.find(function(g){return g.sh.toLowerCase()===govSh.toLowerCase();});
+  var govId = govObj ? govObj.id : 0;
+
+  var p = {
+    id: editingId || nextId++,
+    ph: parseInt(document.getElementById('f_ph').value),
+    name: name,
+    gov: govId,
+    resp: document.getElementById('f_resp').value,
+    method: document.getElementById('f_method').value,
+    portal: document.getElementById('f_portal').value,
+    reg: document.getElementById('f_reg').value,
+    days: parseInt(document.getElementById('f_days').value)||30,
+    sub: null, plan: document.getElementById('f_plan').value||null, fact: null,
+    st: document.getElementById('f_st').value,
+    risk: document.getElementById('f_risk').value,
+    c: document.getElementById('f_c').value,
+    note: document.getElementById('f_note').value,
+    optional: true
+  };
+
+  if(editingId) {
+    var idx = optionalPermits.findIndex(function(x){return x.id===editingId;});
+    if(idx>=0) optionalPermits[idx]=p;
+  } else {
+    optionalPermits.push(p);
+  }
+  closeModal('addModal');
+  renderView(currentView);
+  renderNotifs();
+}
+
+function deletePermit(id) {
+  if(!confirm('Удалить это разрешение?')) return;
+  optionalPermits = optionalPermits.filter(function(x){return x.id!==id;});
+  closeModal('detailModal');
+  renderView(currentView);
+  renderNotifs();
+}
+
+// ============================================================
+// MODAL HELPERS
+// ============================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on overlay click
+document.querySelectorAll('.moverlay').forEach(function(el){
+  el.addEventListener('click', function(e){ if(e.target===el) el.classList.remove('open'); });
+});
+
+// ============================================================
+// CSV EXPORT
+// ============================================================
+function exportCSV() {
+  var all = allPermits();
+  var cols = ['id','ph','name','c','gov','resp','method','portal','reg','days','sub','plan','fact','st','risk','note','optional'];
+  var labels = ['#','Этап','Наименование','Страна','Госорган','Ответственный','Способ подачи','Портал','Нормативное основание','Срок (дни)','Дата подачи','Плановая дата','Факт. дата','Статус','Риск','Комментарии','Доп.'];
+  var rows = [labels.join(';')];
+  all.forEach(function(p){
+    var row = cols.map(function(k){
+      if(k==='gov') return govById(p.gov).sh;
+      if(k==='st') return ST_LABELS[p.st]||p.st;
+      if(k==='risk') return RISK_LABELS[p.risk]||p.risk;
+      if(k==='c') return C_LABELS[p.c]||p.c;
+      var v = p[k];
+      if(v===null||v===undefined) return '';
+      return String(v).replace(/;/g,',');
+    });
+    rows.push(row.join(';'));
+  });
+  var csv = '﻿' + rows.join('\r\n');
+  var blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href=url; a.download='АКМКС-Разрешения-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderDashboard();
+renderNotifs();
+</script>
+</body>
+</html>
